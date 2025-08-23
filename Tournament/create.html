@@ -1,0 +1,348 @@
+<!-- File: Tournament/create.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Tournament</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #121212;
+      color: #ffffff;
+      font-family: 'Roboto', sans-serif;
+      padding: 30px;
+    }
+
+    h2 {
+      font-size: 24px;
+      margin-bottom: 25px;
+      font-weight: bold;
+    }
+
+    form {
+      max-width: 900px;
+      margin: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .form-group {
+      flex: 1 1 calc(50% - 20px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group label {
+      font-size: 14px;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-wrapper i {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      transform: translateY(-50%);
+      color: #aaa;
+    }
+
+    .input-wrapper input,
+    .input-wrapper select {
+      padding: 10px 10px 10px 35px;
+      background-color: #1e1e1e;
+      border: 1px solid #444;
+      color: #fff;
+      border-radius: 5px;
+      font-size: 15px;
+      width: 100%;
+    }
+
+    .input-wrapper input::placeholder {
+      color: #999;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 17px;
+      background-color: #2196F3;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #1976D2;
+    }
+
+    #toast {
+      visibility: hidden;
+      min-width: 300px;
+      background-color: #4CAF50;
+      color: white;
+      text-align: center;
+      border-radius: 5px;
+      padding: 16px;
+      position: fixed;
+      z-index: 10;
+      right: 30px;
+      bottom: 30px;
+      font-size: 17px;
+      opacity: 0;
+      transition: opacity .2s ease, visibility .2s ease;
+    }
+
+    /* Error toast color utility (optional) */
+    #toast.error { background-color: #e53935; }
+  </style>
+</head>
+<body>
+  <h2>Create Tournament</h2>
+
+  <form id="tournamentForm">
+
+    <!-- Tournament ID -->
+    <div class="form-group">
+      <label>Tournament ID (5-digit)</label>
+      <div class="input-wrapper">
+        <i class="fas fa-id-badge"></i>
+        <input type="text" name="tournamentId" placeholder="Enter 5-digit ID" pattern="\d{5}" required />
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div class="form-group">
+      <label>Title</label>
+      <div class="input-wrapper">
+        <i class="fas fa-heading"></i>
+        <input type="text" name="title" placeholder="Tournament Title" required />
+      </div>
+    </div>
+
+    <!-- Date -->
+    <div class="form-group">
+      <label>Date</label>
+      <div class="input-wrapper">
+        <i class="fas fa-calendar-alt"></i>
+        <input type="date" name="date" required />
+      </div>
+    </div>
+
+    <!-- Time -->
+    <div class="form-group">
+      <label>Time</label>
+      <div class="input-wrapper">
+        <i class="fas fa-clock"></i>
+        <input type="time" name="time" required />
+      </div>
+    </div>
+
+    <!-- Entry Fee -->
+    <div class="form-group">
+      <label>Entry Fee</label>
+      <div class="input-wrapper">
+        <i class="fas fa-rupee-sign"></i>
+        <input type="number" name="entryFee" placeholder="Entry Fee (₹)" required />
+      </div>
+    </div>
+
+    <!-- Prize Pool -->
+    <div class="form-group">
+      <label>Prize Pool</label>
+      <div class="input-wrapper">
+        <i class="fas fa-trophy"></i>
+        <input type="text" name="prizePool" placeholder="Total Prize Pool" required />
+      </div>
+    </div>
+
+    <!-- Per Kill -->
+    <div class="form-group">
+      <label>Per Kill Prize <small>(Optional)</small></label>
+      <div class="input-wrapper">
+        <i class="fas fa-bolt"></i>
+        <input type="text" name="perKill" placeholder="Per Kill Prize (optional)" />
+      </div>
+    </div>
+
+    <!-- Type -->
+    <div class="form-group">
+      <label>Type</label>
+      <div class="input-wrapper">
+        <i class="fas fa-users"></i>
+        <select name="type" required>
+          <option value="">Select Type</option>
+          <option value="Solo">Solo</option>
+          <option value="Duo">Duo</option>
+          <option value="Squad">Squad</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Max Players -->
+    <div class="form-group">
+      <label>Max Players</label>
+      <div class="input-wrapper">
+        <i class="fas fa-user-friends"></i>
+        <input type="number" name="maxPlayers" placeholder="Max Players" required />
+      </div>
+    </div>
+
+    <!-- Map -->
+    <div class="form-group">
+      <label>Map</label>
+      <div class="input-wrapper">
+        <i class="fas fa-map"></i>
+        <select name="map" required>
+          <option value="">-- Select Map --</option>
+          <option value="Bermuda">Bermuda</option>
+          <option value="Lone wolf">Lone wolf</option>
+          <option value="Lone wolf 2.O">Lone wolf 2.O</option>
+          <option value="Clash squad">Clash squad</option>
+          <option value="Clash squad 2.O">Clash squad 2.O</option>
+          <option value="Full map 2.O">Full map 2.O</option>
+          <option value="Survival match">Survival match</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Version -->
+    <div class="form-group">
+      <label>Version</label>
+      <div class="input-wrapper">
+        <i class="fas fa-gamepad"></i>
+        <select name="version" required>
+          <option value="">-- Select Version --</option>
+          <option value="FPP">FPP</option>
+          <option value="TPP">TPP</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+      <label>Status</label>
+      <div class="input-wrapper">
+        <i class="fas fa-flag-checkered"></i>
+        <select name="status" required>
+          <option value="">-- Select Status --</option>
+          <option value="Ongoing">Ongoing</option>
+          <option value="Upcoming">Upcoming</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+    </div>
+
+    <button type="submit">Create Tournament</button>
+  </form>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Firebase Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      where,
+      getDocs,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    // ✅ Works fine on GitHub Pages / any static hosting
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.firebasestorage.app",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+      measurementId: "G-WSHJ2BDN28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById('tournamentForm');
+    const toast = document.getElementById('toast');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const tournamentId = form.tournamentId.value.trim();
+
+      // 5-digit validation
+      if (!/^\d{5}$/.test(tournamentId)) {
+        showToast("❌ Tournament ID must be 5 digits.", true);
+        return;
+      }
+
+      // Check duplicate ID
+      try {
+        const q = query(collection(db, "tournaments"), where("tournamentId", "==", tournamentId));
+        const existing = await getDocs(q);
+
+        if (!existing.empty) {
+          showToast("❌ Enter different ID", true);
+          return;
+        }
+      } catch (err) {
+        console.error("❌ Error checking existing ID:", err);
+        showToast("❌ Network/permission error while checking ID.", true);
+        return;
+      }
+
+      // Prepare data (Room ID/Password removed)
+      const data = {
+        tournamentId,
+        title: form.title.value.trim(),
+        date: form.date.value,
+        time: form.time.value,
+        entryFee: Number(form.entryFee.value),
+        prizePool: form.prizePool.value.trim(),
+        perKill: form.perKill.value.trim() || null,
+        type: form.type.value,
+        maxPlayers: Number(form.maxPlayers.value),
+        map: form.map.value,
+        version: form.version.value,
+        status: form.status.value,
+        createdAt: serverTimestamp() // ✅ safer for multi-host, clock drift, etc.
+      };
+
+      // Create doc
+      try {
+        await addDoc(collection(db, "tournaments"), data);
+        showToast("✅ Tournament created successfully!");
+        form.reset();
+      } catch (err) {
+        console.error("❌ Error creating tournament:", err);
+        showToast("❌ Failed to create tournament.", true);
+      }
+    });
+
+    function showToast(message, isError = false) {
+      toast.textContent = message;
+      toast.classList.toggle('error', !!isError);
+      toast.style.visibility = "visible";
+      toast.style.opacity = "1";
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.visibility = "hidden";
+        toast.classList.remove('error');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>

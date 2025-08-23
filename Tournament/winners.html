@@ -1,0 +1,368 @@
+<!-- File: Tournament/declare.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Declare Winners</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #121212;
+      color: #ffffff;
+      font-family: 'Roboto', sans-serif;
+      padding: 30px;
+    }
+    h2 {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    .search-box {
+      margin-bottom: 15px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 15px;
+    }
+    .tournament-list {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    .tournament-card {
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .tournament-card:hover {
+      background-color: #2c2c2c;
+    }
+    .user-list {
+      margin-top: 15px;
+      padding: 0;
+      list-style: none;
+    }
+    .user-item {
+      background-color: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      opacity: 1;
+      transition: opacity 0.3s;
+      position: relative;
+    }
+    .user-item.disabled {
+      opacity: 0.6;
+    }
+    .winner-status {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #4CAF50;
+    }
+    .user-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .user-info {
+      flex: 1;
+      font-size: 15px;
+    }
+    .inputs {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .inputs input {
+      padding: 6px;
+      border-radius: 5px;
+      border: none;
+      font-size: 14px;
+      width: 120px;
+    }
+    .details {
+      display: none;
+      margin-top: 8px;
+      font-size: 14px;
+      color: #ccc;
+      line-height: 1.4;
+    }
+    .toggle-btn {
+      background: none;
+      border: none;
+      color: #90caf9;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .declare-btn {
+      margin-top: 20px;
+      padding: 12px;
+      background-color: #4CAF50;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+    }
+    .declare-btn:hover {
+      background-color: #388E3C;
+    }
+  </style>
+</head>
+<body>
+  <h2>Declare Winners</h2>
+
+  <!-- Tournament Search -->
+  <div class="search-box">
+    <input type="text" id="tournamentSearch" placeholder="🔍 Search by Tournament ID...">
+  </div>
+  <div class="tournament-list" id="tournamentList"></div>
+
+  <!-- User Search -->
+  <div class="search-box">
+    <input type="text" id="userSearch" placeholder="🔍 Search by Name, Email or Free Fire ID...">
+  </div>
+
+  <ul class="user-list" id="userList"></ul>
+
+  <button class="declare-btn" id="confirmBtn">Confirm Declare</button>
+
+  <!-- Firebase Integration -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      getDocs,
+      addDoc,
+      serverTimestamp,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.firebasestorage.app",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+      measurementId: "G-WSHJ2BDN28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const tournamentListDiv = document.getElementById("tournamentList");
+    const userList = document.getElementById("userList");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const tournamentSearch = document.getElementById("tournamentSearch");
+    const userSearch = document.getElementById("userSearch");
+
+    let allUsers = [];
+    let currentTournamentId = null;
+    let declaredUsers = {}; // key = userId_tournamentId
+
+    // Fetch all users + already declared winners
+    async function fetchUsers() {
+      const snap = await getDocs(collection(db, "joinTournament"));
+      allUsers = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+      // Fetch already declared winners
+      const winSnap = await getDocs(collection(db, "winners"));
+      winSnap.forEach(d => {
+        const w = d.data();
+        declaredUsers[w.userId + "_" + w.tournamentId] = { 
+          rank: w.rank, 
+          winningAmount: w.winningAmount 
+        };
+      });
+
+      renderTournaments();
+    }
+
+    // Render tournament cards
+    function renderTournaments() {
+      const uniqueTournaments = [...new Set(allUsers.map(u => u.tournamentId))];
+      tournamentListDiv.innerHTML = "";
+
+      const searchVal = tournamentSearch.value.toLowerCase();
+      uniqueTournaments
+        .filter(tid => tid.toString().toLowerCase().includes(searchVal))
+        .forEach(tid => {
+          const div = document.createElement("div");
+          div.className = "tournament-card";
+          div.textContent = "🏆 Tournament #" + tid;
+          div.addEventListener("click", () => {
+            currentTournamentId = tid;
+            renderUsers(allUsers.filter(u => u.tournamentId === tid));
+          });
+          tournamentListDiv.appendChild(div);
+        });
+    }
+
+    // Render user list
+    function renderUsers(users) {
+      userList.innerHTML = "";
+      const searchVal = userSearch.value.toLowerCase();
+
+      users
+        .filter(u =>
+          (u.name || "").toLowerCase().includes(searchVal) ||
+          (u.email || "").toLowerCase().includes(searchVal) ||
+          (u.freeFireId || "").toString().toLowerCase().includes(searchVal)
+        )
+        .forEach((user, index) => {
+          const key = user.userId + "_" + user.tournamentId;
+          const declared = declaredUsers[key];
+
+          const li = document.createElement("li");
+          li.className = "user-item" + (declared ? " disabled" : "");
+          li.innerHTML = `
+            <div class="user-header">
+              <div class="user-info">
+                <b>${index + 1}.</b> 👤 ${user.name || "Unknown"} | 📧 ${user.email || "-"}
+              </div>
+              <button class="toggle-btn" data-id="${user.id}">Show Details</button>
+            </div>
+            <div class="details" id="details-${user.id}">
+              🎟️ Slot: ${user.slot || "-"}<br/>
+              🆔 Free Fire ID: ${user.freeFireId || "-"}<br/>
+              🏆 Tournament: ${user.tournamentId || "-"}
+            </div>
+           <div class="inputs">
+  <input type="number" placeholder="Rank" class="rank-input" data-id="${user.id}" ${declared ? "disabled" : ""}/>
+  <input type="number" placeholder="Kills" class="kills-input" data-id="${user.id}" ${declared ? "disabled" : ""}/>
+  <input type="number" placeholder="Winning Amount" class="amount-input" data-id="${user.id}" ${declared ? "disabled" : ""}/>
+</div>
+${declared ? `<div class="winner-status">✅ Already Winner Declared 
+   (Rank ${declared.rank} | Kills ${declared.kills ?? 0} | ₹${declared.winningAmount})</div>` : ""}
+
+            ${declared ? `<div class="winner-status">✅ Already Winner Declared (Rank ${declared.rank} | ₹${declared.winningAmount})</div>` : ""}
+          `;
+
+          // toggle details
+          li.querySelector(".toggle-btn").addEventListener("click", (e) => {
+            const detailsDiv = document.getElementById("details-" + user.id);
+            if (detailsDiv.style.display === "none" || detailsDiv.style.display === "") {
+              detailsDiv.style.display = "block";
+              e.target.textContent = "Hide Details";
+            } else {
+              detailsDiv.style.display = "none";
+              e.target.textContent = "Show Details";
+            }
+          });
+
+          userList.appendChild(li);
+        });
+    }
+
+    // Search listeners
+    tournamentSearch.addEventListener("input", renderTournaments);
+    userSearch.addEventListener("input", () => {
+      if (currentTournamentId) {
+        renderUsers(allUsers.filter(u => u.tournamentId === currentTournamentId));
+      }
+    });
+
+   confirmBtn.addEventListener("click", async () => {
+  if (!currentTournamentId) {
+    alert("⚠️ Please select a tournament first!");
+    return;
+  }
+
+  const rankInputs = document.querySelectorAll(".rank-input");
+  const killsInputs = document.querySelectorAll(".kills-input");
+  const amountInputs = document.querySelectorAll(".amount-input");
+  const winners = [];
+
+  rankInputs.forEach((rankInput, idx) => {
+    if (rankInput.disabled) return;
+
+    const rankVal = rankInput.value.trim();
+    const killsVal = killsInputs[idx].value.trim();
+    const amountVal = amountInputs[idx].value.trim();
+
+    if (rankVal && killsVal && amountVal && parseFloat(amountVal) > 0) {
+      const user = allUsers.find(u => u.id === rankInput.dataset.id);
+      winners.push({
+        userId: user.userId,
+        name: user.name,
+        email: user.email,
+        slot: user.slot,
+        tournamentId: user.tournamentId,
+        freeFireId: user.freeFireId,
+        rank: parseInt(rankVal),
+        kills: parseInt(killsVal),   // ✅ NEW FIELD
+        winningAmount: parseFloat(amountVal),
+        declaredAt: serverTimestamp()
+      });
+    }
+  });
+
+  if (winners.length === 0) {
+    alert("⚠️ Please enter Rank, Kills & Amount for at least one winner!");
+    return;
+  }
+
+  try {
+    for (let w of winners) {
+      // Save in winners collection
+      await addDoc(collection(db, "winners"), w);
+
+      // Update wallet balance
+      const walletRef = doc(db, "walletSummary", w.userId);
+      const walletSnap = await getDoc(walletRef);
+      if (walletSnap.exists()) {
+        const prevBalance = walletSnap.data().walletBalance || 0;
+        const newBalance = prevBalance + w.winningAmount;
+        await updateDoc(walletRef, {
+          walletBalance: newBalance,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await setDoc(walletRef, {
+          userId: w.userId,
+          name: w.name,
+          email: w.email,
+          walletBalance: w.winningAmount,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+
+      declaredUsers[w.userId + "_" + w.tournamentId] = {
+        rank: w.rank,
+        kills: w.kills,   // ✅ Save in cache
+        winningAmount: w.winningAmount
+      };
+    }
+
+    alert("✅ Winners declared & Wallets updated successfully!");
+    renderUsers(allUsers.filter(u => u.tournamentId === currentTournamentId));
+  } catch (err) {
+    console.error("Error declaring winners:", err);
+    alert("❌ Failed to declare winners.");
+  }
+});
+
+
+    fetchUsers();
+  </script>
+</body>
+</html>

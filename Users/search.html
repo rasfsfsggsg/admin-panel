@@ -1,0 +1,80 @@
+<div style="padding: 20px; max-width: 800px;">
+  <h2>Search Users</h2>
+  <input type="text" id="searchInput" placeholder="Enter name or email..." style="width: 100%; padding: 10px; font-size: 16px; margin-bottom: 20px;" />
+  <ul id="userList">Loading users...</ul>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+  // ✅ Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+    authDomain: "battle-lobby.firebaseapp.com",
+    projectId: "battle-lobby",
+    storageBucket: "battle-lobby.firebasestorage.app",
+    messagingSenderId: "432246273736",
+    appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+    measurementId: "G-WSHJ2BDN28"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const userList = document.getElementById("userList");
+  const searchInput = document.getElementById("searchInput");
+
+  let allUsers = [];
+
+  // Fetch all users once
+  async function loadUsers() {
+    try {
+      const snapshot = await getDocs(collection(db, "users"));
+      allUsers = [];
+      snapshot.forEach(doc => {
+        const user = doc.data();
+        allUsers.push({
+          id: doc.id,
+          name: user.name || "",
+          email: user.email || "",
+          phone: user.phone || ""
+        });
+      });
+      displayUsers(allUsers);
+    } catch (err) {
+      console.error("❌ Error loading users:", err);
+      userList.innerHTML = "<li>Error loading users.</li>";
+    }
+  }
+
+  function displayUsers(users) {
+    if (users.length === 0) {
+      userList.innerHTML = "<li>No users found.</li>";
+      return;
+    }
+
+    userList.innerHTML = "";
+    users.forEach(user => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <strong>${user.name}</strong><br>
+        📧 ${user.email}<br>
+        📱 ${user.phone}<br><br>
+      `;
+      userList.appendChild(li);
+    });
+  }
+
+  // Search logic
+  searchInput.addEventListener("input", () => {
+    const query = searchInput.value.toLowerCase();
+    const filtered = allUsers.filter(user =>
+      user.name.toLowerCase().includes(query) ||
+      user.email.toLowerCase().includes(query)
+    );
+    displayUsers(filtered);
+  });
+
+  loadUsers();
+</script>

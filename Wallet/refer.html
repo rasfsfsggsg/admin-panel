@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Referral Matching</title>
+  <style>
+    body{background:#121212;color:#fff;font-family:sans-serif;padding:20px;display:flex;gap:20px;}
+    .left{width:260px;background:#1e1e1e;padding:20px;border-radius:8px;border:1px solid #444;}
+    .left input{width:100%;padding:8px;margin:10px 0;border-radius:4px;border:none;}
+    .left button{width:100%;padding:10px;background:#4CAF50;color:#fff;border:none;border-radius:4px;font-weight:bold;cursor:pointer;}
+    .status{margin-top:10px;font-size:14px;}
+    .card{background:#1e1e1e;padding:20px;border-radius:8px;border:1px solid #444;margin-bottom:15px;}
+    .highlight{color:#4CAF50;font-weight:bold;}
+    .no-match{color:#ff5252;font-weight:bold;}
+  </style>
+</head>
+<body>
+  <div class="left">
+    <h3>Referral Reward</h3>
+    <label>Amount</label>
+    <input type="number" id="amount" value="5" min="1">
+    <button id="sendBtn">Send</button>
+    <div id="sideStatus" class="status"></div>
+  </div>
+
+  <div style="flex:1">
+    <h2>Referral Matches</h2>
+    <div id="matches"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { 
+      getFirestore, collection, getDocs, query, where, limit, doc, writeBatch,
+      increment, serverTimestamp, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.firebasestorage.app",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+      measurementId: "G-WSHJ2BDN28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const matchesDiv = document.getElementById("matches");
+    const sendBtn = document.getElementById("sendBtn");
+    const amountInput = document.getElementById("amount");
+    const sideStatus = document.getElementById("sideStatus");
+
+    let participantEmails = [];
+    let currentReferralCode = null;
+    let referredUsersEmails = [];
+    let rewardAlreadySent = false;
+
+    function setStatus(msg, color="#ccc") {
+      sideStatus.textContent = msg;
+      sideStatus.style.color = color;
+    }
+
+    // 🟢 Load matches
+    async function loadReferralMatches() {
+      const usersSnap = await getDocs(collection(db, "users"));
+      const users = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      const referSnap = await getDocs(collection(db, "refer"));
+      let found = false;
+
+      referSnap.forEach(rDoc => {
+        const ref = { id: rDoc.id, ...rDoc.data() };
+        const matches = users.filter(u => u.referralCode === ref.referralCode);
+
+        // ✅ Show only if inviter + at least one referred user exist
+        if (matches.length > 0 && ref.inviterEmail) {
+          found = true;
+          currentReferralCode = ref.referralCode;
+          referredUsersEmails = matches.map(u => u.email);
+
+          participantEmails = [ref.inviterEmail, ...referredUsersEmails].filter(Boolean);
+
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <h3 class="highlight">Referral Code: ${ref.referralCode}</h3>
+            <p><b>Inviter:</b> ${ref.inviterName} (${ref.inviterEmail})</p>
+            <h4>Referred Users:</h4>
+            ${matches.map(u => `<p>- ${u.name} (${u.email})</p>`).join("")}
+          `;
+          matchesDiv.appendChild(card);
+        }
+      });
+
+      if (!found) {
+        matchesDiv.innerHTML = `<p class="no-match">❌ No valid referral matches found</p>`;
+        setStatus("No valid referrals found.", "red");
+      } else {
+        await checkRewardStatus();
+      }
+    }
+
+    // 🟢 Check if already rewarded for this inviter+referred combo
+    async function checkRewardStatus() {
+      rewardAlreadySent = false;
+
+      for (const email of participantEmails) {
+        const q = query(collection(db, "walletSummary"), where("email", "==", email), limit(1));
+        const snap = await getDocs(q);
+
+        if (!snap.empty) {
+          const data = snap.docs[0].data();
+          // 🔑 Unique key = referralCode + referredUsers list (sorted)
+          const uniqueKey = currentReferralCode + "-" + referredUsersEmails.sort().join("_");
+          if (data.referHistory && data.referHistory.includes(uniqueKey)) {
+            rewardAlreadySent = true;
+            break;
+          }
+        }
+      }
+
+      if (rewardAlreadySent) {
+        setStatus("❌ Referral reward already sent for this code & users.", "red");
+        sendBtn.disabled = true;
+      } else {
+        setStatus("Ready to send reward.", "yellow");
+        sendBtn.disabled = false;
+      }
+    }
+
+    // 🟢 Send Reward
+    sendBtn.addEventListener("click", async () => {
+      if (rewardAlreadySent) {
+        setStatus("❌ Already rewarded for this code & users.", "red");
+        return;
+      }
+
+      const amount = parseInt(amountInput.value, 10);
+      if (!amount || amount <= 0) {
+        alert("Enter valid amount");
+        return;
+      }
+
+      setStatus("Updating wallets...", "orange");
+
+      try {
+        const batch = writeBatch(db);
+        const uniqueKey = currentReferralCode + "-" + referredUsersEmails.sort().join("_");
+
+        for (const email of participantEmails) {
+          const q = query(collection(db, "walletSummary"), where("email", "==", email), limit(1));
+          const snap = await getDocs(q);
+
+          if (!snap.empty) {
+            const walletDoc = snap.docs[0];
+            const walletRef = doc(db, "walletSummary", walletDoc.id);
+            batch.update(walletRef, {
+              walletBalance: increment(amount),
+              updatedAt: serverTimestamp(),
+              referStatus: currentReferralCode + "success",
+              referHistory: arrayUnion(uniqueKey) // ✅ track inviter+users combo
+            });
+          }
+        }
+
+        await batch.commit();
+        setStatus("✅ Wallets updated successfully.", "lightgreen");
+        sendBtn.disabled = true;
+        rewardAlreadySent = true;
+      } catch (err) {
+        console.error("Error:", err);
+        setStatus("❌ Failed. See console.", "red");
+      }
+    });
+
+    await loadReferralMatches();
+  </script>
+</body>
+</html>
