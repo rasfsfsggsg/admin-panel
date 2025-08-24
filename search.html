@@ -1,0 +1,168 @@
+<h2><i class="fas fa-search"></i> Search Users</h2>
+<input type="text" id="searchInput" placeholder="Enter name or email...">
+
+<div class="user-lists">
+  <!-- Active Users -->
+  <div class="user-box">
+    <h3>Active Users</h3>
+    <table id="userTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="userList">
+        <tr><td colspan="4">Loading users...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Banned Users -->
+  <div class="user-box">
+    <h3>Banned Users</h3>
+    <table id="bannedTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="bannedList">
+        <tr><td colspan="4">No banned users yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  import { getFirestore, collection, getDocs, updateDoc, doc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+  // Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+    authDomain: "battle-lobby.firebaseapp.com",
+    projectId: "battle-lobby",
+    storageBucket: "battle-lobby.firebasestorage.app",
+    messagingSenderId: "432246273736",
+    appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+    measurementId: "G-WSHJ2BDN28"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const userList = document.getElementById("userList");
+  const bannedList = document.getElementById("bannedList");
+  const searchInput = document.getElementById("searchInput");
+  let allUsers = [];
+
+  // Load Users
+  async function loadUsers() {
+    try {
+      const snapshot = await getDocs(collection(db, "users"));
+      allUsers = [];
+      snapshot.forEach(docSnap => {
+        const user = docSnap.data();
+        allUsers.push({
+          id: docSnap.id,
+          name: user.name || "",
+          email: user.email || "",
+          phone: user.phone || "",
+          status: user.status || "active"
+        });
+      });
+      renderUsers();
+    } catch (err) {
+      console.error("Error loading users:", err);
+      userList.innerHTML = `<tr><td colspan="4">Error loading users</td></tr>`;
+    }
+  }
+
+  // Render Users
+  function renderUsers() {
+    const query = searchInput.value.toLowerCase();
+
+    const activeUsers = allUsers.filter(u =>
+      (u.status !== "banned") &&
+      (u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query))
+    );
+
+    const bannedUsers = allUsers.filter(u =>
+      u.status === "banned" &&
+      (u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query))
+    );
+
+    // Active Users Table
+    if (activeUsers.length === 0) {
+      userList.innerHTML = `<tr><td colspan="4">No active users found</td></tr>`;
+    } else {
+      userList.innerHTML = "";
+      activeUsers.forEach(user => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td>${user.phone}</td>
+          <td><button class="ban-btn" data-id="${user.id}">Ban</button></td>
+        `;
+        userList.appendChild(tr);
+      });
+    }
+
+    // Banned Users Table
+    if (bannedUsers.length === 0) {
+      bannedList.innerHTML = `<tr><td colspan="4">No banned users found</td></tr>`;
+    } else {
+      bannedList.innerHTML = "";
+      bannedUsers.forEach(user => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td>${user.phone}</td>
+          <td><button class="unban-btn" data-id="${user.id}">Unban</button></td>
+        `;
+        bannedList.appendChild(tr);
+      });
+    }
+
+    // Attach ban/unban button events
+    document.querySelectorAll(".ban-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        await updateStatus(id, "banned");
+      });
+    });
+
+    document.querySelectorAll(".unban-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        await updateStatus(id, "active");
+      });
+    });
+  }
+
+  // Update user status
+  async function updateStatus(userId, newStatus) {
+    try {
+      const ref = doc(db, "users", userId);
+      await updateDoc(ref, { status: newStatus });
+      allUsers = allUsers.map(u => u.id === userId ? { ...u, status: newStatus } : u);
+      renderUsers();
+    } catch (err) {
+      console.error("Error updating status:", err);
+    }
+  }
+
+  // Search Event
+  searchInput.addEventListener("input", renderUsers);
+
+  loadUsers();
+</script>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Withdraw Panel</title>
+  <link rel="stylesheet" href="../style.css"> <!-- Common CSS -->
+  
+</head>
+<body>
+  <div class="withdraw-panel">
+    <input 
+      type="text" 
+      id="searchInput" 
+      class="search-box" 
+      placeholder="Search by name, email, or phone"
+      onkeyup="filterWithdraws()"
+    >
+
+    <div class="withdraw-sections">
+      <!-- Pending -->
+      <div class="withdraw-section">
+        <h2>Pending Withdrawals</h2>
+        <div id="pendingList"></div>
+      </div>
+
+      <!-- Paid -->
+      <div class="withdraw-section">
+        <h2>Paid Withdrawals</h2>
+        <div id="paidList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { 
+      getFirestore, collection, getDocs, orderBy, query, updateDoc, doc 
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    // ✅ Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.appspot.com",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let allWithdraws = [];
+
+    // ✅ Load Withdraw Requests
+    async function loadWithdraws() {
+      const pendingList = document.getElementById("pendingList");
+      const paidList = document.getElementById("paidList");
+      pendingList.innerHTML = "<p>Loading...</p>";
+      paidList.innerHTML = "";
+
+      allWithdraws = [];
+
+      const q = query(collection(db, "withdrawSummary"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+
+      snap.forEach(docSnap => {
+        const data = docSnap.data();
+        const wid = docSnap.id;
+
+        const withdrawObj = {
+          id: wid,
+          ...data
+        };
+        allWithdraws.push(withdrawObj);
+      });
+
+      renderWithdraws(allWithdraws);
+    }
+
+    // ✅ Render Withdraws
+    function renderWithdraws(list) {
+      const pendingList = document.getElementById("pendingList");
+      const paidList = document.getElementById("paidList");
+      pendingList.innerHTML = "";
+      paidList.innerHTML = "";
+
+      list.forEach(w => {
+        const card = document.createElement("div");
+        card.className = "withdraw-card";
+
+        card.innerHTML = `
+          <div class="withdraw-header">₹${w.amount} - ${w.status}</div>
+          <div class="withdraw-info">
+            <b>User:</b> ${w.userName || ""} <br>
+            <b>Email:</b> ${w.userEmail || ""} <br>
+            <b>Phone:</b> ${w.phoneNumber || ""} <br>
+            <b>UPI:</b> ${w.upiId || ""} <br>
+            <b>Date:</b> ${w.createdAt?.toDate ? w.createdAt.toDate().toLocaleString() : ""}
+          </div>
+          <div class="withdraw-actions">
+            ${w.status === "Success" ? 
+              `<button class="btn btn-success" disabled>Paid</button>` : 
+              `<button class="btn btn-pending" onclick="markAsPaid('${w.id}')">Mark as Paid</button>`
+            }
+          </div>
+        `;
+
+        if (w.status === "Success") {
+          paidList.appendChild(card);
+        } else {
+          pendingList.appendChild(card);
+        }
+      });
+    }
+
+    // ✅ Mark as Paid
+    window.markAsPaid = async function(id) {
+      const ref = doc(db, "withdrawSummary", id);
+      await updateDoc(ref, {
+        status: "Success",
+        processed: true
+      });
+      alert("Withdrawal marked as Paid ✅");
+      loadWithdraws();
+    };
+
+    // ✅ Search Filter
+    window.filterWithdraws = function() {
+      const val = document.getElementById("searchInput").value.toLowerCase();
+      const filtered = allWithdraws.filter(w =>
+        (w.userName || "").toLowerCase().includes(val) ||
+        (w.userEmail || "").toLowerCase().includes(val) ||
+        (w.phoneNumber || "").toLowerCase().includes(val)
+      );
+      renderWithdraws(filtered);
+    };
+
+    // ✅ Init
+    loadWithdraws();
+  </script>
+</body>
+</html>

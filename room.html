@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Send Room ID & Password - Admin</title>
+
+  <!-- Central CSS (external file) -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Font Awesome for icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="main">
+    <h2>Send Room ID & Password</h2>
+
+    <div class="dashboard-grid" id="dashboardGrid">
+      <!-- Tournament List -->
+      <div class="tournament-section card">
+        <h3>🏆 Tournaments</h3>
+        <input type="text" id="searchTournament" placeholder="🔍 Search Tournament ID..." autocomplete="off" />
+        <div class="tournament-list" id="tournamentList">Loading tournaments...</div>
+      </div>
+
+      <!-- User List -->
+      <div class="user-section card">
+        <h3>👥 Joined Users</h3>
+        <input type="text" id="searchUser" placeholder="🔍 Search by Name, Email, FreeFire ID..." autocomplete="off" />
+        <ul class="user-list" id="userList"><li style="opacity:.6">Select a tournament to view joined users</li></ul>
+      </div>
+
+      <!-- User Details -->
+      <div class="details-section card" id="userDetails">
+        <h3>User Details</h3>
+        <div id="userDetailsContent">
+          <p>Select a user to view details</p>
+        </div>
+      </div>
+
+      <!-- Room Details -->
+      <div class="room-box card" id="roomBox">
+        <h3>Room Details</h3>
+        <label for="roomId">Room ID</label>
+        <input type="text" id="roomId" placeholder="Enter Room ID" autocomplete="off" />
+        <label for="roomPassword">Room Password</label>
+        <input type="text" id="roomPassword" placeholder="Enter Room Password" autocomplete="off" />
+        <button class="btn btn-confirm" id="confirmRoomBtn"><i class="fas fa-paper-plane"></i> Confirm & Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase + App logic (kept in the same HTML file) -->
+  <script type="module">
+    // Firebase v12 modular imports (CDN)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import {
+      getFirestore, collection, getDocs, addDoc, Timestamp
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    // --- Your Firebase config (use your own or keep the provided one) ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.firebasestorage.app",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+      measurementId: "G-WSHJ2BDN28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // DOM refs
+    const tListEl = document.getElementById("tournamentList");
+    const searchTournamentEl = document.getElementById("searchTournament");
+    const searchUserEl = document.getElementById("searchUser");
+    const userListEl = document.getElementById("userList");
+    const userDetailsContent = document.getElementById("userDetailsContent");
+    const roomIdInput = document.getElementById("roomId");
+    const roomPasswordInput = document.getElementById("roomPassword");
+    const confirmRoomBtn = document.getElementById("confirmRoomBtn");
+
+    // internal state
+    let tournaments = [];
+    let joinedUsers = [];
+    let currentTid = null;
+
+    // Load tournaments and join data
+    async function loadData() {
+      try {
+        tListEl.innerHTML = "Loading tournaments...";
+        const tSnap = await getDocs(collection(db, "tournaments"));
+        const allT = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Filter/normalize: ensure tournamentId exists and status is upcoming (or include all as you wish)
+        tournaments = allT.map(t => ({
+          id: t.id,
+          tournamentId: (t.tournamentId || "").toString(),
+          title: t.title || t.name || ("Tournament " + (t.tournamentId || t.id)),
+          status: (t.status || "").toString()
+        }));
+
+        // Get all joins to count requests
+        const jSnap = await getDocs(collection(db, "joinTournament"));
+        const allJoins = jSnap.docs.map(d => d.data());
+
+        // compute request counts
+        tournaments.forEach(t => {
+          t.requestCount = allJoins.filter(j => (j.tournamentId || "").toString() === (t.tournamentId || "").toString()).length;
+        });
+
+        // sort by tournamentId (numeric if possible)
+        tournaments.sort((a,b) => (a.tournamentId||'').localeCompare(b.tournamentId||''));
+        renderTournamentList();
+      } catch (err) {
+        console.error("Error loading tournaments:", err);
+        tListEl.innerHTML = "<div style='opacity:.7'>Failed to load tournaments</div>";
+      }
+    }
+
+    // Render tournament list (left column)
+    function renderTournamentList() {
+      tListEl.innerHTML = "";
+      const q = (searchTournamentEl.value || "").toLowerCase().trim();
+
+      const filtered = tournaments.filter(t => (t.tournamentId || "").toLowerCase().includes(q) ||
+        (t.title || "").toLowerCase().includes(q));
+
+      if (filtered.length === 0) {
+        tListEl.innerHTML = "<div style='opacity:.7'>No tournaments found</div>";
+        return;
+      }
+
+      filtered.forEach(t => {
+        const card = document.createElement("div");
+        card.className = "tournament-card";
+        card.innerHTML = `<div class="t-title">#${escapeHtml(t.tournamentId || t.id)} <span class="req-count">(${t.requestCount || 0})</span></div>
+                          <div class="t-sub">${escapeHtml(t.title || "")}</div>`;
+        if ((t.tournamentId || "") === currentTid) card.classList.add("active");
+        card.addEventListener("click", () => showTournament(t.tournamentId || t.id));
+        tListEl.appendChild(card);
+      });
+    }
+
+    // Show joined users for selected tournament
+    async function showTournament(tid) {
+      currentTid = tid;
+      userListEl.innerHTML = "<li style='opacity:.7'>Loading users...</li>";
+      userDetailsContent.innerHTML = "<p>Select a user to view details</p>";
+
+      try {
+        const jSnap = await getDocs(collection(db, "joinTournament"));
+        const allJoins = jSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        // filter joins for this tournament
+        joinedUsers = allJoins.filter(j => (j.tournamentId || "").toString() === tid.toString())
+          .sort((a, b) => ((b.joinedAt?.seconds||0) - (a.joinedAt?.seconds||0)));
+        renderUserList();
+      } catch (err) {
+        console.error("Error loading joined users:", err);
+        userListEl.innerHTML = "<li style='opacity:.7'>Failed to load joined users</li>";
+      }
+
+      // refresh tournament list highlight
+      renderTournamentList();
+    }
+
+    // Render user list (second column)
+    function renderUserList() {
+      userListEl.innerHTML = "";
+      if (!joinedUsers || joinedUsers.length === 0) {
+        userListEl.innerHTML = "<li style='opacity:.7'>No users joined yet</li>";
+        return;
+      }
+      const q = (searchUserEl.value || "").toLowerCase().trim();
+      const filtered = joinedUsers.filter(u =>
+        ((u.name||"").toLowerCase().includes(q)) ||
+        ((u.email||"").toLowerCase().includes(q)) ||
+        ((u.freeFireId||"").toLowerCase().includes(q))
+      );
+
+      if (filtered.length === 0) {
+        userListEl.innerHTML = "<li style='opacity:.7'>No matching users</li>";
+        return;
+      }
+
+      filtered.forEach(u => {
+        const li = document.createElement("li");
+        li.className = "user-item";
+        li.innerHTML = `<div><strong>${escapeHtml(u.name||'—')}</strong></div>
+                        <div class="muted">📧 ${escapeHtml(u.email||'—')} • 🆔 ${escapeHtml(u.freeFireId||'—')}</div>`;
+        li.addEventListener("click", () => showUserDetails(u));
+        userListEl.appendChild(li);
+      });
+    }
+
+    // Show user details (third column)
+    function showUserDetails(u) {
+      const joinedAtStr = u.joinedAt && typeof u.joinedAt.toDate === 'function'
+        ? u.joinedAt.toDate().toLocaleString()
+        : (u.joinedAt? String(u.joinedAt) : "-");
+      userDetailsContent.innerHTML = `
+        <h4 style="margin-top:0">${escapeHtml(u.name||'—')}</h4>
+        <p>📧 <strong>${escapeHtml(u.email||'—')}</strong></p>
+        <p>🆔 FreeFire ID: <strong>${escapeHtml(u.freeFireId||'—')}</strong></p>
+        <p>🎟️ Slot: <strong>${escapeHtml(u.slot||'—')}</strong></p>
+        <p>💰 Entry Fee: <strong>₹${escapeHtml(u.entryFee || '0')}</strong></p>
+        <p>Joined At: <strong>${escapeHtml(joinedAtStr)}</strong></p>
+        <p>🎯 Tournament: <strong>${escapeHtml(u.tournamentId || currentTid || '—')}</strong></p>
+      `;
+    }
+
+    // Confirm -> save room details for all joined users
+    confirmRoomBtn.addEventListener("click", async () => {
+      const roomId = roomIdInput.value.trim();
+      const roomPassword = roomPasswordInput.value.trim();
+      if (!currentTid) {
+        alert("⚠ Please select a tournament first!");
+        return;
+      }
+      if (!roomId || !roomPassword) {
+        alert("⚠ Please fill both Room ID and Password!");
+        return;
+      }
+      if (!joinedUsers || joinedUsers.length === 0) {
+        alert("⚠ No joined users to send details to.");
+        return;
+      }
+
+      if (!confirm(`Send room details to ${joinedUsers.length} users for tournament ${currentTid}?`)) return;
+
+      try {
+        const timestamp = Timestamp.now();
+        // add one doc per user to roomDetails collection
+        for (const u of joinedUsers) {
+          await addDoc(collection(db, "roomDetails"), {
+            tournamentId: currentTid,
+            roomId,
+            roomPassword,
+            name: u.name || "",
+            email: u.email || "",
+            freeFireId: u.freeFireId || "",
+            slot: u.slot || "",
+            createdAt: timestamp
+          });
+        }
+        alert("✅ Room details saved/sent for all joined users!");
+        roomIdInput.value = "";
+        roomPasswordInput.value = "";
+      } catch (err) {
+        console.error("Error saving room details:", err);
+        alert("❌ Failed to save room details. See console for error.");
+      }
+    });
+
+    // Search listeners
+    searchTournamentEl.addEventListener("input", renderTournamentList);
+    searchUserEl.addEventListener("input", renderUserList);
+
+    // Utility: basic HTML escaping to avoid injection when inserting text
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    // initial load
+    loadData();
+  </script>
+</body>
+</html>

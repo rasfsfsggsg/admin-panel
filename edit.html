@@ -1,161 +1,18 @@
-<!-- File: Tournament/edit.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Edit/Delete Tournament</title>
+
+  <!-- Common CSS -->
+  <link rel="stylesheet" href="../style.css">
+
+  <!-- Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <style>
-    body {
-      background-color: #121212;
-      color: #fff;
-      font-family: 'Roboto', sans-serif;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-    }
-
-    h2 {
-      margin-bottom: 15px;
-    }
-
-    .container {
-      display: flex;
-      gap: 20px;
-      flex: 1;
-      overflow: hidden;
-    }
-
-    /* Left side list */
-    .left-panel {
-      flex: 1;
-      border-right: 1px solid #333;
-      overflow-y: auto;
-      padding-right: 10px;
-    }
-
-    .left-panel input {
-      width: 100%;
-      padding: 10px;
-      margin-bottom: 15px;
-      border: none;
-      border-radius: 5px;
-      font-size: 15px;
-      background-color: #1e1e1e;
-      color: #fff;
-    }
-
-    ul#tournamentList {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    ul#tournamentList li {
-      background-color: #1e1e1e;
-      border: 1px solid #444;
-      padding: 10px;
-      margin-bottom: 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: background-color 0.2s ease;
-    }
-
-    ul#tournamentList li:hover {
-      background-color: #2c2c2c;
-    }
-
-    /* Right side details */
-    .right-panel {
-      flex: 2;
-      padding-left: 10px;
-      overflow-y: auto;
-    }
-
-    .details-box {
-      background-color: #1e1e1e;
-      padding: 20px;
-      border-radius: 8px;
-      border: 1px solid #444;
-    }
-
-    .details-box h3 {
-      margin-bottom: 15px;
-    }
-
-    .details-box p {
-      margin: 6px 0;
-    }
-
-    .details-box button {
-      margin-top: 15px;
-      margin-right: 10px;
-      padding: 8px 15px;
-      border: none;
-      border-radius: 5px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .editBtn {
-      background-color: #2196F3;
-      color: #fff;
-    }
-
-    .deleteBtn {
-      background-color: #e53935;
-      color: #fff;
-    }
-
-    form {
-      margin-top: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 15px;
-    }
-
-    .form-group {
-      flex: 1 1 calc(50% - 15px);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .form-group label {
-      margin-bottom: 6px;
-      font-size: 14px;
-    }
-
-    .input-wrapper {
-      position: relative;
-    }
-
-    .input-wrapper input,
-    .input-wrapper select {
-      padding: 10px;
-      background-color: #1e1e1e;
-      border: 1px solid #555;
-      color: #fff;
-      border-radius: 5px;
-      font-size: 15px;
-      width: 100%;
-    }
-
-    button[type="submit"] {
-      width: 100%;
-      padding: 12px;
-      font-size: 16px;
-      background-color: #4CAF50;
-      border: none;
-      border-radius: 5px;
-      color: white;
-      cursor: pointer;
-    }
-  </style>
 </head>
 <body>
-  <h2>Edit/Delete Tournament</h2>
+  <h2><i class="fas fa-edit"></i> Edit/Delete Tournament</h2>
   <div class="container">
     <!-- Left Side -->
     <div class="left-panel">
@@ -175,35 +32,30 @@
               <input type="text" name="title" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Date</label>
             <div class="input-wrapper">
               <input type="date" name="date" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Time</label>
             <div class="input-wrapper">
               <input type="time" name="time" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Entry Fee</label>
             <div class="input-wrapper">
               <input type="number" name="entryFee" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Prize Pool</label>
             <div class="input-wrapper">
               <input type="text" name="prizePool" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Type</label>
             <div class="input-wrapper">
@@ -215,14 +67,12 @@
               </select>
             </div>
           </div>
-
           <div class="form-group">
             <label>Max Players</label>
             <div class="input-wrapper">
               <input type="number" name="maxPlayers" required />
             </div>
           </div>
-
           <div class="form-group">
             <label>Map</label>
             <div class="input-wrapper">
@@ -238,7 +88,6 @@
               </select>
             </div>
           </div>
-
           <div class="form-group">
             <label>Version</label>
             <div class="input-wrapper">
@@ -249,7 +98,6 @@
               </select>
             </div>
           </div>
-
           <div class="form-group">
             <label>Status</label>
             <div class="input-wrapper">
@@ -261,7 +109,6 @@
               </select>
             </div>
           </div>
-
           <button type="submit">Update Tournament</button>
         </form>
       </div>
@@ -271,14 +118,7 @@
   <!-- Firebase Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      getDocs,
-      doc,
-      deleteDoc,
-      updateDoc
-    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
@@ -305,12 +145,10 @@
     async function loadTournaments() {
       list.innerHTML = "Loading...";
       const snapshot = await getDocs(collection(db, "tournaments"));
-
       tournaments = [];
       snapshot.forEach(docSnap => {
         tournaments.push({ id: docSnap.id, ...docSnap.data() });
       });
-
       renderList();
     }
 
@@ -318,12 +156,10 @@
       const filtered = filterId
         ? tournaments.filter(t => t.tournamentId.includes(filterId))
         : tournaments;
-
       if (filtered.length === 0) {
         list.innerHTML = "<li>No tournaments found.</li>";
         return;
       }
-
       list.innerHTML = "";
       filtered.forEach(t => {
         const li = document.createElement("li");
@@ -336,7 +172,6 @@
     function showDetails(data) {
       detailsContainer.style.display = "block";
       formContainer.style.display = "none";
-
       detailsContainer.innerHTML = `
         <h3>${data.title}</h3>
         <p><strong>ID:</strong> ${data.tournamentId}</p>
@@ -352,7 +187,6 @@
         <button class="editBtn">Edit</button>
         <button class="deleteBtn">Delete</button>
       `;
-
       detailsContainer.querySelector(".editBtn").onclick = () => loadForm(data);
       detailsContainer.querySelector(".deleteBtn").onclick = () => deleteTournament(data.id);
     }
@@ -360,7 +194,6 @@
     function loadForm(data) {
       detailsContainer.style.display = "none";
       formContainer.style.display = "block";
-
       editForm.title.value = data.title;
       editForm.date.value = data.date;
       editForm.time.value = data.time;
@@ -371,14 +204,12 @@
       editForm.map.value = data.map;
       editForm.version.value = data.version;
       editForm.status.value = data.status;
-
       currentEditId = data.id;
     }
 
     editForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentEditId) return;
-
       const updatedData = {
         title: editForm.title.value,
         date: editForm.date.value,
@@ -391,7 +222,6 @@
         version: editForm.version.value,
         status: editForm.status.value
       };
-
       try {
         const ref = doc(db, "tournaments", currentEditId);
         await updateDoc(ref, updatedData);
@@ -408,7 +238,6 @@
     async function deleteTournament(id) {
       const confirmDelete = confirm("Are you sure you want to delete this tournament?");
       if (!confirmDelete) return;
-
       try {
         await deleteDoc(doc(db, "tournaments", id));
         alert("🗑️ Tournament deleted.");

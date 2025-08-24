@@ -1,115 +1,19 @@
-<!-- File: Tournament/create.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Create Tournament</title>
+
+  <!-- Global CSS -->
+  <link rel="stylesheet" href="../style.css" />
+
+  <!-- FontAwesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <style>
-    body {
-      background-color: #121212;
-      color: #ffffff;
-      font-family: 'Roboto', sans-serif;
-      padding: 30px;
-    }
-
-    h2 {
-      font-size: 24px;
-      margin-bottom: 25px;
-      font-weight: bold;
-    }
-
-    form {
-      max-width: 900px;
-      margin: auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-    }
-
-    .form-group {
-      flex: 1 1 calc(50% - 20px);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .form-group label {
-      font-size: 14px;
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-
-    .input-wrapper {
-      position: relative;
-    }
-
-    .input-wrapper i {
-      position: absolute;
-      top: 50%;
-      left: 10px;
-      transform: translateY(-50%);
-      color: #aaa;
-    }
-
-    .input-wrapper input,
-    .input-wrapper select {
-      padding: 10px 10px 10px 35px;
-      background-color: #1e1e1e;
-      border: 1px solid #444;
-      color: #fff;
-      border-radius: 5px;
-      font-size: 15px;
-      width: 100%;
-    }
-
-    .input-wrapper input::placeholder {
-      color: #999;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      font-size: 17px;
-      background-color: #2196F3;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      margin-top: 20px;
-      cursor: pointer;
-      transition: background-color 0.3s ease;
-    }
-
-    button:hover {
-      background-color: #1976D2;
-    }
-
-    #toast {
-      visibility: hidden;
-      min-width: 300px;
-      background-color: #4CAF50;
-      color: white;
-      text-align: center;
-      border-radius: 5px;
-      padding: 16px;
-      position: fixed;
-      z-index: 10;
-      right: 30px;
-      bottom: 30px;
-      font-size: 17px;
-      opacity: 0;
-      transition: opacity .2s ease, visibility .2s ease;
-    }
-
-    /* Error toast color utility (optional) */
-    #toast.error { background-color: #e53935; }
-  </style>
 </head>
 <body>
-  <h2>Create Tournament</h2>
-
+  <h2><i class="fas fa-plus-circle"></i> Create Tournament</h2>
   <form id="tournamentForm">
-
     <!-- Tournament ID -->
     <div class="form-group">
       <label>Tournament ID (5-digit)</label>
@@ -118,7 +22,6 @@
         <input type="text" name="tournamentId" placeholder="Enter 5-digit ID" pattern="\d{5}" required />
       </div>
     </div>
-
     <!-- Title -->
     <div class="form-group">
       <label>Title</label>
@@ -127,7 +30,6 @@
         <input type="text" name="title" placeholder="Tournament Title" required />
       </div>
     </div>
-
     <!-- Date -->
     <div class="form-group">
       <label>Date</label>
@@ -136,7 +38,6 @@
         <input type="date" name="date" required />
       </div>
     </div>
-
     <!-- Time -->
     <div class="form-group">
       <label>Time</label>
@@ -145,7 +46,6 @@
         <input type="time" name="time" required />
       </div>
     </div>
-
     <!-- Entry Fee -->
     <div class="form-group">
       <label>Entry Fee</label>
@@ -154,7 +54,6 @@
         <input type="number" name="entryFee" placeholder="Entry Fee (₹)" required />
       </div>
     </div>
-
     <!-- Prize Pool -->
     <div class="form-group">
       <label>Prize Pool</label>
@@ -163,7 +62,6 @@
         <input type="text" name="prizePool" placeholder="Total Prize Pool" required />
       </div>
     </div>
-
     <!-- Per Kill -->
     <div class="form-group">
       <label>Per Kill Prize <small>(Optional)</small></label>
@@ -172,7 +70,6 @@
         <input type="text" name="perKill" placeholder="Per Kill Prize (optional)" />
       </div>
     </div>
-
     <!-- Type -->
     <div class="form-group">
       <label>Type</label>
@@ -186,7 +83,6 @@
         </select>
       </div>
     </div>
-
     <!-- Max Players -->
     <div class="form-group">
       <label>Max Players</label>
@@ -195,7 +91,6 @@
         <input type="number" name="maxPlayers" placeholder="Max Players" required />
       </div>
     </div>
-
     <!-- Map -->
     <div class="form-group">
       <label>Map</label>
@@ -213,7 +108,6 @@
         </select>
       </div>
     </div>
-
     <!-- Version -->
     <div class="form-group">
       <label>Version</label>
@@ -226,7 +120,6 @@
         </select>
       </div>
     </div>
-
     <!-- Status -->
     <div class="form-group">
       <label>Status</label>
@@ -240,7 +133,6 @@
         </select>
       </div>
     </div>
-
     <button type="submit">Create Tournament</button>
   </form>
 
@@ -250,17 +142,8 @@
   <!-- Firebase Script -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      addDoc,
-      query,
-      where,
-      getDocs,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-    // ✅ Works fine on GitHub Pages / any static hosting
     const firebaseConfig = {
       apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
       authDomain: "battle-lobby.firebaseapp.com",
@@ -273,26 +156,21 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
     const form = document.getElementById('tournamentForm');
     const toast = document.getElementById('toast');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-
       const tournamentId = form.tournamentId.value.trim();
 
-      // 5-digit validation
       if (!/^\d{5}$/.test(tournamentId)) {
         showToast("❌ Tournament ID must be 5 digits.", true);
         return;
       }
 
-      // Check duplicate ID
       try {
         const q = query(collection(db, "tournaments"), where("tournamentId", "==", tournamentId));
         const existing = await getDocs(q);
-
         if (!existing.empty) {
           showToast("❌ Enter different ID", true);
           return;
@@ -303,7 +181,6 @@
         return;
       }
 
-      // Prepare data (Room ID/Password removed)
       const data = {
         tournamentId,
         title: form.title.value.trim(),
@@ -317,10 +194,9 @@
         map: form.map.value,
         version: form.version.value,
         status: form.status.value,
-        createdAt: serverTimestamp() // ✅ safer for multi-host, clock drift, etc.
+        createdAt: serverTimestamp()
       };
 
-      // Create doc
       try {
         await addDoc(collection(db, "tournaments"), data);
         showToast("✅ Tournament created successfully!");

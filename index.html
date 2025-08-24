@@ -1,90 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Admin Panel</title>
-  <link rel="stylesheet" href="style.css" />
+
+  <!-- External CSS -->
+  <link rel="stylesheet" href="style.css"/>
+
+  <!-- Fonts & Icons -->
   <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
-  <style>
-    /* Simple login overlay */
-    .login-overlay {
-      position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
-      background: #1e1e2d;
-      display: flex; align-items: center; justify-content: center;
-      z-index: 9999;
-    }
-    .login-box {
-      background: #fff;
-      padding: 30px;
-      border-radius: 8px;
-      width: 320px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-      text-align: center;
-      font-family: 'Roboto', sans-serif;
-    }
-    .login-box h2 { margin-bottom: 20px; }
-    .login-box input {
-      width: 100%; padding: 10px; margin: 8px 0;
-      border: 1px solid #ccc; border-radius: 4px; font-size: 14px;
-    }
-    .login-box button {
-      width: 100%; padding: 10px;
-      background: #00aaff; border: none; border-radius: 4px;
-      color: white; font-size: 15px; cursor: pointer;
-    }
-    .login-box button:hover { background: #0088cc; }
-    .error-msg { color: red; margin-top: 10px; font-size: 14px; }
-    /* Password input with eye icon */
-    .password-wrapper { position: relative; width: 100%; }
-    .password-wrapper input { width: 100%; padding-right: 40px; }
-    .toggle-password {
-      position: absolute; right: 10px; top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer; color: #555; font-size: 16px;
-    }
-    .toggle-password:hover { color: #000; }
-    /* Sidebar scroll line */
-    .scroll-line {
-      position: absolute; left: 0; top: 0;
-      width: 4px; background: #00aaff; height: 0;
-    }
-    /* Layout adjustments */
-    .admin-container { display: flex; height: 100vh; }
-    .sidebar {
-      width: 240px; background: #1e1e2d; color: #fff;
-      overflow-y: auto; position: relative;
-    }
-    .sidebar.collapsed { width: 60px; }
-    .nav-sections { padding: 15px; }
-    .nav-group { margin-bottom: 20px; }
-    .group-title { font-weight: bold; margin-bottom: 10px; }
-    .nav-group ul { list-style: none; padding: 0; margin: 0; }
-    .nav-group li { margin: 5px 0; }
-    .nav-group a {
-      color: #ddd; text-decoration: none;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .nav-group a:hover { color: #fff; }
-    .main-content { flex-grow: 1; padding: 20px; }
-    .toggle-btn {
-      background: none; border: none;
-      font-size: 20px; cursor: pointer; margin-bottom: 10px;
-    }
-  </style>
 </head>
 <body>
   <!-- Login Page -->
   <div class="login-overlay" id="loginOverlay">
     <div class="login-box">
       <h2>Admin Login</h2>
-      <input type="email" id="email" placeholder="Email" required />
-      <!-- Password with eye -->
+      <input type="email" id="email" placeholder="Email" required/>
       <div class="password-wrapper">
-        <input type="password" id="password" placeholder="Password" required />
+        <input type="password" id="password" placeholder="Password" required/>
         <span class="toggle-password" id="togglePassword">
           <i class="fas fa-eye"></i>
         </span>
@@ -99,36 +34,38 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="scroll-line" id="scrollLine"></div>
-      <!-- Navigation -->
       <nav class="nav-sections">
         <!-- Tournament Section -->
         <div class="nav-group">
           <div class="group-title"><i class="fas fa-trophy"></i> Tournament</div>
           <ul>
-            <li><a href="#" data-page="Tournament/create.html"><i class="fas fa-plus-circle"></i> Create Tournament</a></li>
-            <li><a href="#" data-page="Tournament/edit.html"><i class="fas fa-edit"></i> Edit/Delete Tournament</a></li>
-            <li><a href="#" data-page="Tournament/joined.html"><i class="fas fa-users"></i> View Joined Users</a></li>
-            <li><a href="#" data-page="Tournament/winners.html"><i class="fas fa-medal"></i> Declare Winners</a></li>
-            <li><a href="#" data-page="Tournament/room.html"><i class="fas fa-key"></i> Send Room ID & Password</a></li>
+            <li><a href="#" data-page="create.html"><i class="fas fa-plus-circle"></i> Create Tournament</a></li>
+            <li><a href="#" data-page="edit.html"><i class="fas fa-edit"></i> Edit/Delete Tournament</a></li>
+            <li><a href="#" data-page="joined.html"><i class="fas fa-users"></i> View Joined Users</a></li>
+            <li><a href="#" data-page="winners.html"><i class="fas fa-medal"></i> Declare Winners</a></li>
+            <li><a href="#" data-page="room.html"><i class="fas fa-key"></i> Send Room ID & Password</a></li>
           </ul>
         </div>
+
         <!-- User Management -->
         <div class="nav-group">
           <div class="group-title"><i class="fas fa-users"></i> User Management</div>
           <ul>
-            <li><a href="#" data-page="Users/search.html"><i class="fas fa-search"></i> Search Users</a></li>
+            <li><a href="#" data-page="search.html"><i class="fas fa-search"></i> Search Users</a></li>
           </ul>
         </div>
+
         <!-- Wallet Section -->
         <div class="nav-group">
           <div class="group-title"><i class="fas fa-wallet"></i> Wallet & Payment</div>
           <ul>
-            <li><a href="#" data-page="Wallet/refer.html"><i class="fas fa-arrow-down"></i> Refer Requests</a></li>
-            <li><a href="#" data-page="Wallet/withdraw.html"><i class="fas fa-arrow-up"></i> Withdraw Requests</a></li>
+            <li><a href="#" data-page="refer.html"><i class="fas fa-arrow-down"></i> Refer Requests</a></li>
+            <li><a href="#" data-page="withdraw.html"><i class="fas fa-arrow-up"></i> Withdraw Requests</a></li>
           </ul>
         </div>
       </nav>
     </aside>
+
     <!-- Main Content -->
     <main class="main-content" id="mainContent">
       <button id="toggleSidebar" class="toggle-btn">
@@ -138,15 +75,16 @@
     </main>
   </div>
 
+  <!-- JavaScript -->
   <script>
     // Fixed credentials
     const ADMIN_EMAIL = "gouangs305@gmail.com";
-    const BASE_PASSWORD = "Gourang26276"; // actual base password
+    const BASE_PASSWORD = "Gourang26276";
+
     const loginOverlay = document.getElementById("loginOverlay");
     const dashboard = document.getElementById("dashboard");
     const errorMsg = document.getElementById("errorMsg");
 
-    // Function to generate current time password (HHMM)
     function getDynamicPassword() {
       const now = new Date();
       const hours = String(now.getHours()).padStart(2, "0");
@@ -154,20 +92,21 @@
       return BASE_PASSWORD + hours + minutes;
     }
 
-    // Login button click
+    // Login Function
     document.getElementById("loginBtn").addEventListener("click", () => {
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value.trim();
+
       if (email === ADMIN_EMAIL && password === getDynamicPassword()) {
         loginOverlay.style.display = "none";
         dashboard.style.display = "flex";
-        loadPage("Tournament/create.html"); // ✅ Directly open Create Tournament
+        loadPage("Tournament/create.html");
       } else {
         errorMsg.textContent = "❌ Invalid email or password";
       }
     });
 
-    // Show/Hide password
+    // Password toggle
     const togglePassword = document.getElementById("togglePassword");
     const passwordInput = document.getElementById("password");
     togglePassword.addEventListener("click", () => {
@@ -178,7 +117,7 @@
         : '<i class="fas fa-eye-slash"></i>';
     });
 
-    // Sidebar Scroll progress bar
+    // Sidebar scroll line
     const sidebar = document.getElementById("sidebar");
     const scrollLine = document.getElementById("scrollLine");
     sidebar.addEventListener("scroll", () => {
@@ -193,14 +132,18 @@
       sidebar.classList.toggle("collapsed");
     });
 
-    // Load pages dynamically with script execution
+    // Load content pages
     const mainContent = document.getElementById("mainContent");
+
     function executeScriptsFromHTML(html) {
       const tempDiv = document.createElement('div');
       tempDiv.innerHTML = html;
+
       const scripts = tempDiv.querySelectorAll('script');
       scripts.forEach(script => script.remove());
+
       mainContent.innerHTML = tempDiv.innerHTML;
+
       scripts.forEach(script => {
         const newScript = document.createElement('script');
         if (script.type) newScript.type = script.type;
@@ -209,20 +152,21 @@
         document.body.appendChild(newScript);
       });
     }
+
     function loadPage(page) {
       fetch(page)
         .then(response => {
           if (!response.ok) throw new Error("Page not found");
           return response.text();
         })
-        .then(html => {
-          executeScriptsFromHTML(html);
-        })
+        .then(html => { executeScriptsFromHTML(html); })
         .catch(err => {
           mainContent.innerHTML = "<h2>Page not found</h2>";
           console.error("❌ Error loading page:", err);
         });
     }
+
+    // Navigation links
     document.querySelectorAll('a[data-page]').forEach(link => {
       link.addEventListener('click', e => {
         e.preventDefault();

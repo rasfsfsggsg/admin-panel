@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Joined Players Dashboard</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="joined-container">
+    <!-- TOURNAMENT LIST -->
+    <aside class="joined-sidebar">
+      <h2><i class="fas fa-list"></i> Tournaments</h2>
+      <div class="search-box">
+        <input type="text" id="searchTournament" placeholder="🔍 Search Tournament ID..."/>
+      </div>
+      <ul class="tournament-list" id="tournamentList"></ul>
+    </aside>
+
+    <!-- USER LIST -->
+    <section class="joined-users">
+      <div class="header-bar">
+        <h2 id="tournamentTitle">Select a tournament</h2>
+      </div>
+      <div class="user-search">
+        <input type="text" id="searchUser" placeholder="🔍 Search by Name, Email, FreeFire ID..."/>
+      </div>
+      <ul class="user-list" id="userList"></ul>
+    </section>
+
+    <!-- USER DETAILS -->
+    <section class="joined-details" id="userDetails">
+      <h3>Select a user to view details</h3>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, updateDoc, query, where } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGGWvYYyZed7vIlXZlKJJk_iAMRtQe-LM",
+      authDomain: "battle-lobby.firebaseapp.com",
+      projectId: "battle-lobby",
+      storageBucket: "battle-lobby.firebasestorage.app",
+      messagingSenderId: "432246273736",
+      appId: "1:432246273736:web:634a6b61513a37cb2917fd",
+      measurementId: "G-WSHJ2BDN28"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const tListEl = document.getElementById("tournamentList");
+    const searchTournamentEl = document.getElementById("searchTournament");
+    const searchUserEl = document.getElementById("searchUser");
+    const userListEl = document.getElementById("userList");
+    const userDetailsEl = document.getElementById("userDetails");
+    const tournamentTitle = document.getElementById("tournamentTitle");
+
+    let tournaments = [];
+    let joinedUsers = [];
+    let currentTid = null;
+    let tMap = {};
+
+    // Load tournaments
+    async function loadData() {
+      const tSnap = await getDocs(collection(db, "tournaments"));
+      tournaments = tSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      tMap = {};
+      tournaments.forEach(t => { tMap[t.tournamentId] = t; });
+      renderTournamentList();
+    }
+
+    // Show selected tournament
+    async function showTournament(tid) {
+      currentTid = tid;
+      const tInfo = tMap[tid];
+      tournamentTitle.textContent = `Tournament #${tid} (${tInfo.status || "upcoming"})`;
+
+      // Load joined users
+      const jSnap = await getDocs(collection(db, "joinTournament"));
+      joinedUsers = jSnap.docs.map(d => d.data()).filter(j => j.tournamentId === tid);
+      renderUserList();
+    }
+
+    // 🔥 Render tournaments
+async function renderTournamentList() {
+  tListEl.innerHTML = "";
+  const queryText = searchTournamentEl.value.toLowerCase();
+
+  // joined users ka snapshot nikalna (sab ek bar hi load karna)
+  const jSnap = await getDocs(collection(db, "joinTournament"));
+  const allJoined = jSnap.docs.map(d => d.data());
+
+  tournaments
+    .filter(t => (t.status || "upcoming").toLowerCase() === "upcoming") // ✅ only upcoming
+    .filter(t => t.tournamentId.toLowerCase().includes(queryText))
+    .forEach(t => {
+      const count = allJoined.filter(j => j.tournamentId === t.tournamentId).length; // ✅ joined count
+      const li = document.createElement("li");
+      li.innerHTML = `#${t.tournamentId} <span class="join-count">(${count})</span>`;
+      if (t.tournamentId === currentTid) li.classList.add("active");
+      li.addEventListener("click", () => showTournament(t.tournamentId));
+      tListEl.appendChild(li);
+    });
+}
+
+
+    // Render users
+    function renderUserList() {
+      userListEl.innerHTML = "";
+      const q = searchUserEl.value?.toLowerCase() || "";
+      joinedUsers
+        .filter(u =>
+          (u.name || "").toLowerCase().includes(q) ||
+          (u.email || "").toLowerCase().includes(q) ||
+          (u.freeFireId || "").toLowerCase().includes(q)
+        )
+        .forEach(u => {
+          const li = document.createElement("li");
+          li.innerHTML = `👤 <b>${u.name}</b><br/>📧 ${u.email}`;
+          li.addEventListener("click", () => showUserDetails(u));
+          userListEl.appendChild(li);
+        });
+    }
+
+    // Show user details
+    function showUserDetails(u) {
+      userDetailsEl.innerHTML = `
+        <h3>${u.name}</h3>
+        <p>📧 Email: ${u.email}</p>
+        <p>🎟️ Slot: ${u.slot}</p>
+        <p>🆔 Free Fire ID: ${u.freeFireId}</p>
+        <p>💰 Entry Fee: ₹${u.entryFee || "0"}</p>
+        <p>Joined At: ${u.joinedAt?.toDate ? u.joinedAt.toDate().toLocaleString() : "-"}</p>
+      `;
+    }
+
+    searchTournamentEl.addEventListener("input", renderTournamentList);
+    searchUserEl.addEventListener("input", renderUserList);
+
+    loadData();
+  </script>
+</body>
+</html>
